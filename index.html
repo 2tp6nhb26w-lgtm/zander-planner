@@ -76,7 +76,7 @@ nav button[aria-current="true"]{color:var(--ink);font-weight:700;box-shadow:inse
 <button class="go" id="here" hidden></button>
 <button class="go" id="swap">Open detailed lake map</button>
 <svg id="globe" viewBox="0 0 360 400" role="img" aria-label="Globe showing the world and your catches"></svg>
-<div style="display:flex;gap:8px"><button class="go" id="zin">Zoom in</button><button class="go" id="zout">Zoom out</button><button class="go" id="zuk">UK</button><button class="go" id="zw">World</button></div>
+<div style="display:flex;gap:8px"><button class="go" id="zin">Zoom in</button><button class="go" id="zout">Zoom out</button><button class="go" id="zuk">UK</button><button class="go" id="zw">World</button><button class="go" id="mine">Me</button></div>
 <div id="info" class="tile" hidden></div>
 <h2>Detailed water map</h2><p>Zoom in and tap any river, canal, lake or pond to see fish and log a catch.</p><button class="go" id="find">Find fishing spots in this view</button><p id="found" role="status"></p><div id="street" style="height:70vh;border-radius:10px;isolation:isolate"></div></section>
 <section id="sky" hidden><h1>Pressure and solunar</h1>
@@ -98,6 +98,7 @@ nav button[aria-current="true"]{color:var(--ink);font-weight:700;box-shadow:inse
 <label for="pic">Photo (optional)</label><input id="pic" type="file" accept="image/*">
 <label for="ccountry">Country</label><select id="ccountry"><option value="">Not set</option></select>
 <button class="go" id="pickmap">Choose the spot on the map</button>
+<div id="fix" hidden style="height:220px;border-radius:10px;margin-top:10px;isolation:isolate"></div>
 <button class="go" id="gps">Pin where I am now</button>
 <p id="where">No map pin. Tap the Map tab to choose one.</p>
 <button class="go" id="save">Save catch</button>
@@ -145,7 +146,7 @@ function draw(){
    editing=x;for(const k of ['lure','spot','len','wt','note'])$(k).value=x[k]||'';
    at=x.at||null;photo=x.photo||'';country=x.country||'';$('pic').value='';
    $('where').textContent=(at?'Map pin kept.':'No map pin.')+(photo?' Photo kept unless you pick a new one.':'');
-   $('ccountry').value=country;$('save').textContent='Save changes';$('lure').scrollIntoView&&$('lure').scrollIntoView({block:'center'});
+   $('ccountry').value=country;$('save').textContent='Save changes';refreshFix();$('lure').scrollIntoView&&$('lure').scrollIntoView({block:'center'});
   };
   r.append(d,ed,b);
   if(x.at){const m=document.createElement('button');m.textContent='Map';m.onclick=()=>showCatch(x);r.insertBefore(m,ed)}$('list').append(r);
@@ -174,7 +175,7 @@ $('save').onclick=()=>{
  const lure=$('lure').value.trim();
  if(!lure){$('msg').textContent='Enter the lure you used.';return}
  const entry={lure,spot:$('spot').value.trim(),len:$('len').value,wt:$('wt').value,at,photo,country,note:$('note').value.trim(),date:new Date().toLocaleDateString()};
- const old=catches.indexOf(editing);if(old>=0){entry.date=editing.date;catches[old]=entry}else catches.unshift(entry);editing=null;$('save').textContent='Save catch';$('shown').hidden=!entry.at;$('shown').onclick=()=>showCatch(entry);$('ccountry').value='';
+ const old=catches.indexOf(editing);if(old>=0){entry.date=editing.date;catches[old]=entry}else catches.unshift(entry);editing=null;$('save').textContent='Save catch';$('shown').hidden=!entry.at;$('fix').hidden=true;$('shown').onclick=()=>showCatch(entry);$('ccountry').value='';
  $('msg').textContent=store()?'Catch saved.':'Catch added, but this browser won’t keep it after closing.';
  $('lure').value=$('spot').value=$('len').value=$('wt').value=$('pic').value='';at=null;photo='';country='';$('note').value='';$('where').textContent='No map pin. Tap the Map tab to choose one.';draw();
 };
@@ -189,6 +190,7 @@ nature:{name:'Nature',land:'#6fae5c',z:'#a9d65c',line:'#24492a',water:'#00b4ff',
 night:{name:'Night',land:'#152238',z:'#2b4260',line:'#6d86a8',water:'#008cff',river:'#00e5ff'}};
 let view=VIEWS.bright,viewKey='bright';
 try{const k=localStorage.getItem('view');if(Object.hasOwn(VIEWS,k)){view=VIEWS[k];viewKey=k}}catch(e){}
+let me=null;
 let proj,sel=null,spot=null,frame=0;
 const svg=window.d3&&d3.select('#globe'),pts=new Map();
 let sea,land,moved=0,gap=0;
@@ -200,6 +202,8 @@ function paint(){
  land=land||svg.append('g');
  land.selectAll('path').data(low?LOW:GEO).join('path').attr('d',path).attr('fill',d=>sel&&d.properties.name===sel?'#ff9f1c':Z.includes(d.properties.name)?view.z:view.land).attr('stroke',view.line).attr('stroke-width',.6);
  water(path,low);
+ svg.selectAll('circle.me').data(me?[me]:[]).join('circle').attr('class','me').raise().attr('r',8).attr('fill','#1a73e8').attr('stroke','#fff').attr('stroke-width',3)
+  .attr('cx',d=>proj(d)[0]).attr('cy',d=>proj(d)[1]).attr('display',d=>path({type:'Point',coordinates:d})?null:'none');
  svg.selectAll('path.pin').data(catches.filter(x=>x.at)).join('path').attr('class','pin').raise().attr('d','M0 0C-4-8-11-12-11-19a11 11 0 1 1 22 0C11-12 4-8 0 0Z').attr('fill','#c2255c').attr('stroke','#fff').attr('stroke-width',2)
   .attr('transform',d=>`translate(${proj(d.at)})`).attr('display',d=>path({type:'Point',coordinates:d.at})?null:'none');
 }
@@ -264,7 +268,7 @@ function card(w){
  $('spot').value=w.n;if(w.n)$('here').textContent=`Log a catch at ${w.n}`;
 }
 function fly(w){
- proj.rotate([-w.at[0],-w.at[1]]).scale(4000);choose(w.c||sel,w.at);card(w);
+ proj.rotate([-w.at[0],-w.at[1]]).scale(4000);choose(w.c||sel,null);card(w);
  $('here').textContent=`Log a catch at ${w.n}`;
 }
 const globe=()=>{if(!frame)frame=requestAnimationFrame(paint)};
@@ -309,7 +313,7 @@ if(window.d3){
   const f=GEO.find(f=>f.properties.name===$('country').value);if(!f){choose('',null);return}
   const big=main(f),c=d3.geoCentroid(big);
   proj.rotate([-c[0],-c[1]]).scale(Math.max(170,Math.min(4000,90/Math.sqrt(d3.geoArea(big)))));
-  choose(f.properties.name,c);
+  choose(f.properties.name,null);
  };
  $('waters').onchange=()=>{const w=WATER[$('waters').value];if($('waters').value&&w)fly(w)};
  $('here').onclick=()=>{at=spot;country=sel;$('where').textContent=`Fishing in ${sel}.`;document.querySelector('nav [data-t="log"]').click();scrollTo(0,0)};
@@ -375,7 +379,7 @@ $('gps').onclick=()=>{
  const fail=()=>$('where').textContent='Couldn’t get your location. Tap the map to choose the spot instead.';
  if(!navigator.geolocation){fail();return}
  $('where').textContent='Finding you.';
- navigator.geolocation.getCurrentPosition(q=>{at=[q.coords.longitude,q.coords.latitude];country=(GEO.find(f=>window.d3&&d3.geoContains(f,at))||{properties:{name:''}}).properties.name;$('where').textContent='Pin set at your location.'},fail,{enableHighAccuracy:true,timeout:15000});
+ navigator.geolocation.getCurrentPosition(q=>{at=[q.coords.longitude,q.coords.latitude];country=(GEO.find(f=>window.d3&&d3.geoContains(f,at))||{properties:{name:''}}).properties.name;$('where').textContent=`Pin set at your location, accurate to about ${Math.round(q.coords.accuracy)} m.`;refreshFix()},fail,{enableHighAccuracy:true,timeout:15000,maximumAge:0});
 };
 $('backup').onclick=async()=>{
  const name=`zander-backup-${new Date().toISOString().slice(0,10)}.json`,file=new File([JSON.stringify(catches)],name,{type:'application/json'});
@@ -428,7 +432,7 @@ const countryAt=p=>(GEO.find(f=>window.d3&&d3.geoContains(f,p))||{properties:{na
 $('pic').addEventListener('change',async()=>{
  const f=$('pic').files[0];if(!f)return;
  const spotIn=photoSpot(await f.slice(0,262144).arrayBuffer());
- if(spotIn){at=spotIn;country=countryAt(at);$('ccountry').value=country;$('where').textContent='Pin set from the photo’s location.'}
+ if(spotIn){at=spotIn;country=countryAt(at);$('ccountry').value=country;$('where').textContent='Pin set from the photo’s location. Check it on the map below.';refreshFix()}
  else $('where').textContent=at?'This photo has no location, so your current pin is kept.':'This photo has no location. Choose the spot on the map or use your current position.';
 });
 GEO.map(f=>f.properties.name).sort().forEach(n=>$('ccountry').add(new Option(n,n)));
@@ -447,6 +451,39 @@ function showCatch(x){
   pins.eachLayer&&pins.eachLayer(m=>{const q=m.getLatLng();if(q.lat===x.at[1]&&q.lng===x.at[0])m.openPopup()});
  }else if(window.d3){proj.rotate([-x.at[0],-x.at[1]]).scale(4000);globe();info(x)}
 }
+let fixMap,fixPin,meDot,meRing,watching=null,meAcc=0,follow=false;
+function refreshFix(){
+ const box=$('fix');box.hidden=!(at&&window.L&&tiles);if(box.hidden)return;
+ const ll=[at[1],at[0]];
+ if(!fixMap){
+  fixMap=L.map(box);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(fixMap);
+  fixPin=L.marker(ll,{draggable:true,icon:L.divIcon({className:'',iconSize:[30,40],iconAnchor:[15,39],html:'<svg viewBox="-13 -32 26 34" width="30" height="40" style="margin:0;background:none"><path d="M0 0C-4-8-11-12-11-19a11 11 0 1 1 22 0C11-12 4-8 0 0Z" fill="#c2255c" stroke="#fff" stroke-width="2"/></svg>'})}).addTo(fixMap);
+  const move=p=>{const q=p.wrap();at=[q.lng,q.lat];fixPin.setLatLng(q);country=countryAt(at);$('ccountry').value=country;$('where').textContent='Pin moved by you.'};
+  fixPin.on('dragend',()=>move(fixPin.getLatLng()));fixMap.on('click',e=>move(e.latlng));
+ }
+ fixMap.invalidateSize();fixMap.setView(ll,16);fixPin.setLatLng(ll);
+}
+function showMe(){
+ if(me&&window.L&&street){
+  const ll=[me[1],me[0]];
+  if(!meDot){meRing=L.circle(ll,{radius:meAcc,weight:1,interactive:false}).addTo(street);meDot=L.circleMarker(ll,{radius:8,color:'#fff',weight:3,fillColor:'#1a73e8',fillOpacity:1,interactive:false}).addTo(street)}
+  meDot.setLatLng(ll);meRing.setLatLng(ll).setRadius(meAcc);
+ }
+ if(window.d3)globe();
+}
+function goMe(){
+ if(!me)return;follow=false;
+ if($('globe').style.display==='none'&&street)street.setView([me[1],me[0]],16);
+ else{proj.rotate([-me[0],-me[1]]).scale(4000);globe()}
+}
+function track(){
+ if(watching!==null||!navigator.geolocation)return;
+ watching=navigator.geolocation.watchPosition(q=>{me=[q.coords.longitude,q.coords.latitude];meAcc=q.coords.accuracy;showMe();if(follow)goMe()},
+  ()=>{navigator.geolocation.clearWatch(watching);watching=null;follow=false;$('found').textContent='Your location is off. Allow it in your phone settings, then press Me.'},{enableHighAccuracy:true,maximumAge:5000});
+}
+$('mine').onclick=()=>{if(me)goMe();else{follow=true;track()}};
+document.querySelector('nav [data-t="map"]').addEventListener('click',()=>{track();showMe()});
+document.querySelector('nav [data-t="log"]').addEventListener('click',refreshFix);
 plan();draw();sky();
 
 $('live').onclick=async()=>{
