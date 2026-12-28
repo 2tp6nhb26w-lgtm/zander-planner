@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Zander Planner</title>
+<meta name="claude:search" content="A phone app prototype for zander anglers. Pick conditions to get a lure suggestion, log catches, and see which lures work best. Depth-chart styled.">
+<style>
+:root{--bg:#e6eeec;--card:#fff;--ink:#102f35;--soft:#4d6a6e;--line:#b9cecb;--deep:#0d4a55;--on:#fff;--lure:#d7f23c;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#081d22;--card:#10303a;--ink:#e4f1ef;--soft:#9dbbbd;--line:#285058;--deep:#1b6a76}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#081d22;--card:#10303a;--ink:#e4f1ef;--soft:#9dbbbd;--line:#285058;--deep:#1b6a76}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main{max-width:430px;margin:auto;padding:16px 16px 90px}
+h1{font-size:26px;margin:0 0 12px}
+label{display:block;margin:12px 0 4px;color:var(--soft)}
+select,input{width:100%;padding:12px;font:inherit;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+.result{margin-top:16px;padding:20px;border-radius:4px 4px 28px 28px;background:var(--deep);color:var(--on)}
+.result b{display:block;font-size:24px;color:var(--lure)}
+button{font:inherit;cursor:pointer;border:0;padding:12px;border-radius:8px}
+.go{width:100%;margin-top:14px;background:var(--lure);color:#102f35;font-weight:700}
+.row{background:var(--card);border-bottom:1px solid var(--line);padding:12px;display:flex;justify-content:space-between;gap:8px}
+.row button{background:none;color:var(--soft)}
+small{color:var(--soft)}
+.tile{background:var(--card);border-radius:10px;padding:12px;margin-top:10px}
+.tile h2,details summary{font-size:16px;margin:0;font-weight:700}
+.tile p{margin:4px 0 0}
+details{background:var(--card);border-radius:10px;padding:12px;margin-top:8px}
+svg{width:100%;margin-top:10px;border-radius:10px;background:var(--card)}
+#globe{touch-action:none;cursor:pointer}
+.row img,#info img{width:64px;height:64px;object-fit:cover;border-radius:8px}
+#info img{width:100%;height:auto}
+.hero{background:linear-gradient(#1b6a76,#062a31);color:#fff;border-radius:20px;padding:20px}
+.hero h1{margin:0;font-size:32px}.hero p{margin:4px 0 0}
+.hero svg{background:none;margin:8px 0 0}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.tiles button{text-align:left;background:var(--card);color:var(--ink);border-radius:14px;padding:16px;min-height:96px;border-bottom:4px solid var(--line)}
+.tiles button b{display:block;font-size:18px}
+.tiles .main{grid-column:1/-1;background:var(--lure);color:#102f35;border-color:#93a822}
+button:focus-visible{outline:3px solid #c2255c}
+nav button[hidden]{display:none}
+#globe *{pointer-events:none}
+.bar{height:10px;background:var(--deep);border-radius:5px;margin:4px 0 12px}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{flex:1;font-size:14px;padding:14px 2px;background:none;color:var(--soft);border-radius:0}
+nav button[aria-current="true"]{color:var(--ink);font-weight:700;box-shadow:inset 0 3px var(--ink)}
+</style>
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png"><meta name="theme-color" content="#124b55">
+</head>
+<body>
+<main>
+<section id="home"><div class="hero" style="background:rgb(18,75,85);padding:8px;text-align:center"><video id="intro" autoplay muted playsinline poster="logo.webp" src="intro.mp4" aria-label="AlexZanderFishing intro animation" style="display:block;width:100%;height:auto"></video><h1 style="font-size:20px;margin:4px 0">Zander Planner</h1><p>Plan the session. Log the fish.</p></div>
+<div class="tiles"><button class="main" data-go="log"><b>Log a catch</b>Save your lure, size, spot and photo</button><button class="" data-go="plan"><b>Planner</b>What to tie on today</button><button class="" data-go="tackle"><b>Knots and tackle</b>Knots, lures, jig heads</button><button class="" data-go="map"><b>Catch map</b>Your pins worldwide</button><button class="" data-go="sky"><b>Best times</b>Solunar and pressure</button><button class="" data-go="guide"><b>Learn lure fishing</b>Skills, spots and seasons</button><button class="" data-go="stats"><b>My stats</b>What works for you</button></div></section>
+<section id="plan" hidden>
+<h1>Today’s plan</h1>
+<label for="temp">Water temperature</label><select id="temp"><option value="cold">Cold, winter</option><option value="mild">Mild, spring or autumn</option><option value="warm">Warm, summer</option></select>
+<label for="clar">Water colour</label><select id="clar"><option value="murky">Murky</option><option value="tinged">Slightly coloured</option><option value="clear">Clear</option></select>
+<label for="light">Light</label><select id="light"><option value="low">Dawn, dusk or dark</option><option value="dull">Overcast day</option><option value="bright">Bright sun</option></select>
+<label for="water">Type of water</label><select id="water"><option value="still">Lake or reservoir</option><option value="river">River</option><option value="canal">Canal</option></select>
+<div class="result" id="out" aria-live="polite"></div>
+<svg viewBox="0 0 360 150" role="img" aria-label="Side view of the water showing where to fish">
+<path d="M0 45L90 55L170 120L280 128L360 100V150H0Z" fill="#8a7a55"/>
+<path d="M0 25H360" stroke="#4aa3b0" stroke-width="3"/>
+<text x="8" y="18" font-size="12" fill="currentColor">Bank shelf</text><text x="140" y="18" font-size="12" fill="currentColor">Drop-off</text><text x="260" y="18" font-size="12" fill="currentColor">Deep water</text>
+<circle id="dot" r="10" fill="#d7f23c" stroke="#102f35" stroke-width="3"/>
+</svg>
+<div id="more"></div>
+</section>
+<section id="guide" hidden><h1>Zander guide</h1><details><summary>How zander feed in winter</summary><p>Cold water slows them down. They often hold near the bottom in deeper areas and feed in short spells, commonly around low light. Fish slowly and cover each spot carefully.</p></details><details><summary>Feeling the bite</summary><p>A take can be a sharp tap, extra weight, or the line stopping early on the drop. Watch the line and strike if anything feels different.</p></details><details><summary>Choosing jig head weight</summary><p>Use the lightest head that still lets you feel the bottom. Go heavier for wind, depth or current.</p></details><details><summary>Tackle to start with</summary><p>A crisp 2.1–2.4 m spinning rod, 2500–3000 reel and thin braid. If pike are about, use a wire or heavy bite trace.</p></details><details><summary>Look after the fish</summary><p>Use an unhooking mat, long forceps and crushed barbs. Support the body, keep it out of the water briefly, and release it facing into any current.</p></details><details><summary>Before you go</summary><p>Check the fishery rules, licence needs, closed seasons and any bans on lures or night fishing.</p></details><h2>Learn lure fishing</h2><details><summary>Step 1: cast and feel</summary><p>Start with a 10 g jig head and 10 cm paddle tail. After casting, close the bail and keep the line just tight. Count until it lands on the bottom.</p></details><details><summary>Step 2: lift and drop</summary><p>Lift the rod tip 20–40 cm or give one or two turns of the reel, then let the lure sink on a tight line. Most takes come on the drop.</p></details><details><summary>Step 3: cover water</summary><p>Fan your casts like clock numbers. Change the count, then the angle, then the lure.</p></details><details><summary>Step 4: strike and land</summary><p>Strike firmly at any tap or odd stop. Keep steady pressure and net the fish early.</p></details><details><summary>Step 5: improve</summary><p>Log blank trips in your notes too. Change one thing at a time so you learn what made the difference.</p></details><h2>Techniques</h2><details><summary>Jigging</summary><p>The main zander method. Slow lifts in cold water, sharper hops when fish are active.</p></details><details><summary>Drop shot</summary><p>Weight below the hook. Twitch the lure on the spot over a feature or under a boat.</p></details><details><summary>Texas rig</summary><p>Bullet weight and hidden hook point for weed and snags.</p></details><details><summary>Cheburashka rig</summary><p>A swinging weight joined by split rings, giving a soft lure free movement.</p></details><details><summary>Vertical jigging</summary><p>From a boat, keep the line straight down and the lure just off the bottom. Check that boat fishing is allowed.</p></details><details><summary>Trolling</summary><p>Crankbaits towed behind a boat to find fish. Banned on some waters.</p></details><h2>Finding zander</h2><details><summary>Rivers</summary><p>Look for slacks, creases, bridge piers, outside bends, weir pools where permitted and tributary mouths.</p></details><details><summary>Lakes and reservoirs</summary><p>Look for old river beds, points, humps, dam walls and drop-offs near bait fish.</p></details><details><summary>Canals</summary><p>Try bridges, boat moorings, wide turning bays and the central channel. Boat traffic stirs up colour.</p></details><details><summary>Signs to watch</summary><p>Scattering small fish, diving birds and a change in depth or bottom are all worth a few casts.</p></details><details><summary>Reading the bottom</summary><p>Count the lure down and feel it land. Hard taps suggest stones, soft landings suggest silt.</p></details><h2>Through the year</h2><details><summary>Spring</summary><p>Zander spawn and guard nests. Respect closed seasons and avoid targeting guarding fish.</p></details><details><summary>Summer</summary><p>Fish dawn, dusk and night where allowed. In warm water land fish quickly.</p></details><details><summary>Autumn</summary><p>Often a strong feeding time. Follow bait fish and try slightly larger lures.</p></details><details><summary>Winter</summary><p>Fish deeper areas slowly. Short feeding spells make patience pay.</p></details><h2>Zander around the world</h2><details><summary>Native range</summary><p>Central and eastern Europe and western Asia, including the Baltic, Black, Caspian and Aral Sea basins.</p></details><details><summary>Introduced</summary><p>Found in places such as England, France, the Netherlands, Spain, Italy, Turkey, parts of North Africa and China, and very locally in the USA. Yellow-green countries on the globe show where to start looking, not every water.</p></details><details><summary>Rules differ</summary><p>Closed seasons, size limits, lure bans and whether you may return zander vary by country and water. Never move live fish. Check local rules before every trip.</p></details><h2>Problem solving</h2><details><summary>Taps but no hook-ups</summary><p>Try a shorter lure, a sharper hook or a small stinger hook where legal.</p></details><details><summary>Losing lures to snags</summary><p>Use a lighter head, a weedless rig and lift sooner.</p></details><details><summary>Cannot feel the bottom</summary><p>Go heavier, use thin braid and keep the rod low against the wind.</p></details><details><summary>Fish follow but refuse</summary><p>Pause longer, downsize or switch to a natural colour.</p></details></section>
+<section id="map" hidden><h1>World catch map</h1>
+<p>Drag to turn, pinch or use the buttons to zoom. Tap a country or pick it from the list, then press the log button. Tap a pin to see it.</p>
+<label for="country">Choose a country</label><select id="country"><option value="">Select or tap the globe</option></select>
+<label for="waters">Waters in that country</label><select id="waters"><option value="">Choose a country first</option></select>
+<button class="go" id="here" hidden></button>
+<button class="go" id="swap">Open detailed lake map</button>
+<svg id="globe" viewBox="0 0 360 400" role="img" aria-label="Globe showing the world and your catches"></svg>
+<div style="display:flex;gap:8px"><button class="go" id="zin">Zoom in</button><button class="go" id="zout">Zoom out</button><button class="go" id="zuk">UK</button><button class="go" id="zw">World</button></div>
+<div id="info" class="tile" hidden></div>
+<h2>Detailed water map</h2><p>Zoom in and tap any river, canal, lake or pond to see fish and log a catch.</p><button class="go" id="find">Find fishing spots in this view</button><p id="found" role="status"></p><div id="street" style="height:70vh;border-radius:10px;isolation:isolate"></div></section>
+<section id="sky" hidden><h1>Pressure and solunar</h1>
+<label for="day">Date</label><input id="day" type="date">
+<div id="sol"></div>
+<button class="go" id="live">Get live weather</button><p class="tile" id="wx" role="status">Uses your latest map pin, or central England.</p>
+<label for="pnow">Pressure now (hPa)</label><input id="pnow" type="number" inputmode="numeric" placeholder="e.g. 1012">
+<label for="pold">Pressure 3 hours ago (hPa)</label><input id="pold" type="number" inputmode="numeric" placeholder="e.g. 1016">
+<div class="tile" id="press" role="status">Enter both readings from a barometer or weather app.</div>
+</section>
+<section id="tackle" hidden><h1>Knots and tackle</h1><h2>Fishing knots</h2><details><summary>Palomar: lure or jig head, great with braid</summary><p>1. Double the line and pass the loop through the eye. 2. Tie a loose overhand knot with the doubled line. 3. Pass the lure through the loop. 4. Wet it, pull both ends tight and trim.</p></details><details><summary>Improved clinch: mono or fluorocarbon</summary><p>1. Pass the line through the eye. 2. Wrap the tag around the main line 5 to 7 times. 3. Pass it through the small loop by the eye. 4. Pass it back through the big loop just made. 5. Wet, tighten and trim.</p></details><details><summary>Uni knot: all-round</summary><p>1. Pass the line through the eye and lay the tag beside the main line. 2. Form a loop with the tag. 3. Wrap the tag through the loop around both lines 5 times. 4. Wet, pull the tag, then slide the knot down to the eye.</p></details><details><summary>Non-slip loop: more lure movement</summary><p>1. Tie a loose overhand knot about 25 cm up. 2. Pass the tag through the eye and back through that knot. 3. Wrap it 4 times around the main line. 4. Pass it back through the overhand knot the way it came out. 5. Wet and tighten.</p></details><details><summary>Double uni: braid to leader</summary><p>1. Overlap the braid and leader. 2. Tie a uni knot with the leader around the braid, using 4 wraps. 3. Tie one with the braid around the leader, using 8 wraps. 4. Wet, pull the main lines so the knots meet, then trim.</p></details><h2>Lures</h2><details><summary>Paddle tail shad, 7–12 cm</summary><p>A thumping tail. Good all year; lift and drop or wind slowly.</p></details><details><summary>Pin tail or V-tail, 7–12 cm</summary><p>Subtle movement. Try it in cold or clear water.</p></details><details><summary>Curly tail grub, 7–10 cm</summary><p>Moves even at slow speeds. Hop it along the bottom.</p></details><details><summary>Crankbait</summary><p>Pick one that dives to just above the fish. Steady wind with pauses.</p></details><details><summary>Suspending jerkbait</summary><p>Twitch, then pause. Useful when fish follow but won’t commit.</p></details><details><summary>Blade bait</summary><p>Strong vibration that gets deep fast. Short lifts in deep water.</p></details><h2>Jig heads</h2><details><summary>Round head</summary><p>The all-rounder. Start here.</p></details><details><summary>Bullet or pointed head</summary><p>Cuts through current and sinks cleanly, good for rivers.</p></details><details><summary>Football head</summary><p>Rocks over stones and gravel.</p></details><details><summary>Stand-up head</summary><p>Holds the tail up when you pause on the bottom.</p></details><details><summary>Weight guide</summary><p>Canal 3–10 g. Lake 7–14 g. River 14–28 g. Go heavier for wind, depth or flow.</p></details><details><summary>Hook size guide</summary><p>7 cm lure: 1/0 to 2/0. 10 cm: 3/0 to 4/0. 12 cm: 4/0 to 5/0. Check the lure shape and hook gap.</p></details></section>
+<section id="log" hidden>
+<h1>Catch log</h1>
+<label for="lure">Lure used</label><input id="lure" placeholder="e.g. 10 cm paddle tail, chartreuse">
+<label for="spot">Spot</label><input id="spot" placeholder="e.g. below the road bridge">
+<label for="len">Length in cm</label><input id="len" type="number" inputmode="decimal" min="1">
+<label for="wt">Weight in lb (optional)</label><input id="wt" type="number" inputmode="decimal" min="0" step="0.1">
+<label for="note">Notes (optional)</label><input id="note" placeholder="weather, bait, anything">
+<label for="pic">Photo (optional)</label><input id="pic" type="file" accept="image/*">
+<button class="go" id="gps">Pin where I am now</button>
+<p id="where">No map pin. Tap the Map tab to choose one.</p>
+<button class="go" id="save">Save catch</button>
+<p id="msg" role="status"></p>
+<div id="list"></div>
+<div class="tile"><h2>Backup</h2><p>Save a copy of your catches and photos, or bring one back.</p><button class="go" id="backup">Save backup</button><label for="restore">Restore from a backup file</label><input id="restore" type="file" accept=".json,application/json"><p id="bmsg" role="status"></p></div>
+</section>
+<section id="stats" hidden><h1>What works for me</h1><div class="tile" id="sum"></div><div id="bars"></div></section>
+</main>
+<nav><button data-t="home" aria-current="true">Home</button><button data-t="plan">Planner</button><button data-t="log">Log</button><button data-t="map">Map</button><button data-t="tackle">Tackle</button><button data-t="guide" hidden>Guide</button><button data-t="sky" hidden>Times</button><button data-t="stats" hidden>Stats</button></nav>
+<link rel="stylesheet" href="leaflet.css">
+<script src="leaflet.js"></script>
+<script src="d3.min.js"></script>
+<script src="data.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+let catches=[];
+try{catches=JSON.parse(localStorage.getItem('catches'))||[]}catch(e){}
+const store=()=>{try{localStorage.setItem('catches',JSON.stringify(catches));return true}catch(e){return false}};
+function plan(){
+ const t=$('temp').value,c=$('clar').value,l=$('light').value;
+ const colour=c==='murky'?'Chartreuse or white':c==='clear'?'Natural roach or perch':l==='bright'?'Motor oil':'White with an orange belly';
+ const lure={cold:'8–10 cm slim shad on a jig head',mild:'10–12 cm paddle tail',warm:'Shallow diving crankbait or paddle tail'}[t];
+ const how={cold:'Slow lifts close to the bottom, with long pauses.',mild:'Lift, drop and pause. Watch the line on the drop.',warm:'Steady retrieve with the odd twitch.'}[t];
+ const where=t==='cold'?'Deeper holes and slacks':l==='bright'?'Deep edges and shade':'Shallower shelves and drop-offs';
+ const w=$('water').value;
+ $('out').innerHTML=`<small style="color:inherit">Tie on</small><b>${colour}</b>${lure}`;
+ const weight={still:'7–14 g',river:'14–28 g, heavier in strong flow',canal:'3–10 g'}[w];
+ const spot={still:'Old river beds, dam walls, points and steep drop-offs.',river:'Slacks, bridge pilings, creases beside the main flow.',canal:'The central channel, bridges, lock areas and moored boats.'}[w];
+ const info=[['Jig head',weight],['Retrieve',how],['Depth',where],['Spots to try',spot],['No bites after 20 minutes?',c==='clear'?'Try a brighter colour, then a smaller lure or a new spot.':'Try a darker, high-contrast lure, then a new spot.']];
+ $('more').innerHTML=info.map(x=>`<div class="tile"><h2>${x[0]}</h2><p>${x[1]}</p></div>`).join('');
+ const p=t==='cold'?[230,116]:l==='bright'?[175,108]:[115,64];
+ $('dot').setAttribute('cx',p[0]);$('dot').setAttribute('cy',p[1]);
+}
+function draw(){
+ $('list').textContent='';
+ if(!catches.length)$('list').textContent='No catches yet. Save your first one above.';
+ catches.forEach((x,i)=>{
+  const r=document.createElement('div');r.className='row';
+  const d=document.createElement('div');d.textContent=x.lure+(x.len?`, ${x.len} cm`:'')+(x.wt?`, ${x.wt} lb`:'');
+  const s=document.createElement('small');s.textContent=[x.country,x.spot,x.note,x.date].filter(Boolean).join(', ');s.style.display='block';d.append(s);
+  const b=document.createElement('button');b.textContent='Delete';b.onclick=()=>{catches.splice(i,1);store();draw()};
+  if(x.photo){const im=new Image();im.src=x.photo;im.alt='Catch photo';r.append(im)}
+  const ed=document.createElement('button');ed.textContent='Edit';ed.onclick=()=>{
+   editing=x;for(const k of ['lure','spot','len','wt','note'])$(k).value=x[k]||'';
+   at=x.at||null;photo=x.photo||'';country=x.country||'';$('pic').value='';
+   $('where').textContent=(at?'Map pin kept.':'No map pin.')+(photo?' Photo kept unless you pick a new one.':'');
+   $('save').textContent='Save changes';$('lure').scrollIntoView&&$('lure').scrollIntoView({block:'center'});
+  };
+  r.append(d,ed,b);$('list').append(r);
+ });
+ globe();
+ const big=k=>Math.max(0,...catches.map(x=>+x[k]||0))||'none yet';
+ $('sum').textContent=`Catches: ${catches.length}. Longest (cm): ${big('len')}. Heaviest (lb): ${big('wt')}.`;
+ const n=Object.create(null);catches.forEach(x=>n[x.lure]=(n[x.lure]||0)+1);
+ const top=Object.entries(n).sort((a,b)=>b[1]-a[1]);
+ $('bars').textContent=top.length?'':'Log a catch and your best lures will show here.';
+ top.forEach(([k,v])=>{
+  const p=document.createElement('div');p.textContent=`${k}: ${v}`;
+  const bar=document.createElement('div');bar.className='bar';bar.style.width=v/top[0][1]*100+'%';
+  $('bars').append(p,bar);
+ });
+}
+let at=null,photo='',country='',editing=null;
+$('pic').onchange=()=>{
+ const f=$('pic').files[0];photo='';if(!f)return;
+ const u=URL.createObjectURL(f),im=new Image();
+ im.onload=()=>{const k=Math.min(1,600/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=im.width*k;cv.height=im.height*k;cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);photo=cv.toDataURL('image/jpeg',.7);URL.revokeObjectURL(u)};
+ im.onerror=()=>$('msg').textContent='That photo could not be opened. Try a JPG or PNG.';
+ im.src=u;
+};
+$('save').onclick=()=>{
+ const lure=$('lure').value.trim();
+ if(!lure){$('msg').textContent='Enter the lure you used.';return}
+ const entry={lure,spot:$('spot').value.trim(),len:$('len').value,wt:$('wt').value,at,photo,country,note:$('note').value.trim(),date:new Date().toLocaleDateString()};
+ const old=catches.indexOf(editing);if(old>=0){entry.date=editing.date;catches[old]=entry}else catches.unshift(entry);editing=null;$('save').textContent='Save catch';
+ $('msg').textContent=store()?'Catch saved.':'Catch added, but this browser won’t keep it after closing.';
+ $('lure').value=$('spot').value=$('len').value=$('wt').value=$('pic').value='';at=null;photo='';country='';$('note').value='';$('where').textContent='No map pin. Tap the Map tab to choose one.';draw();
+};
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-current',x===b));
+ ['home','plan','guide','tackle','map','sky','log','stats'].forEach(id=>$(id).hidden=id!==b.dataset.t);
+});
+['temp','clar','light','water'].forEach(id=>$(id).onchange=plan);
+let moving=false;
+let proj,sel=null,spot=null,frame=0;
+const svg=window.d3&&d3.select('#globe'),pts=new Map();
+let sea,land,moved=0,gap=0;
+const main=f=>f.geometry.type!=='MultiPolygon'?f:f.geometry.coordinates.map(c=>({type:'Polygon',coordinates:c})).sort((a,b)=>d3.geoArea(b)-d3.geoArea(a))[0];
+function paint(){
+ frame=0;if(!proj)return;
+ const path=d3.geoPath(proj),low=pts.size>0;
+ sea.attr('d',path({type:'Sphere'}));
+ land=land||svg.append('g');
+ land.selectAll('path').data(low?LOW:GEO).join('path').attr('d',path).attr('fill',d=>sel&&d.properties.name===sel?'#ff9f1c':Z.includes(d.properties.name)?'#d7f23c':'#8fa89f').attr('stroke','#102f35').attr('stroke-width',.6);
+ water(path,low);
+ svg.selectAll('path.pin').data(catches.filter(x=>x.at)).join('path').attr('class','pin').raise().attr('d','M0 0C-4-8-11-12-11-19a11 11 0 1 1 22 0C11-12 4-8 0 0Z').attr('fill','#c2255c').attr('stroke','#fff').attr('stroke-width',2)
+  .attr('transform',d=>`translate(${proj(d.at)})`).attr('display',d=>path({type:'Point',coordinates:d.at})?null:'none');
+}
+let wg,vis=[],labels=[];
+function inView(w,lon,lat,pad){
+ if(!w.g)return d3.geoDistance(w.at,[lon,lat])<pad*Math.PI/180;
+ const[[x0,y0],[x1,y1]]=w.b||(w.b=d3.geoBounds(w.g));
+ if(lat<y0-pad||lat>y1+pad)return false;
+ const p=Math.min(180,pad/Math.max(.2,Math.cos(lat*Math.PI/180)));
+ return x0<=x1?lon>=x0-p&&lon<=x1+p:lon>=x0-p||lon<=x1+p;
+}
+function water(path,low){
+ wg=wg||svg.append('g');
+ const k=proj.scale(),r=proj.rotate(),mid=[-r[0],-r[1]],reach=Math.min(1.6,330/k);
+ const near=low&&k<1500?[]:WATER.filter(w=>(k>2500||w.r<=(k>900?8:5))&&inView(w,mid[0],mid[1],reach*57.3));
+ vis=near;
+ const shape=t=>path({type:'GeometryCollection',geometries:near.filter(w=>w.g&&(w.k==='lake')===t).map(w=>w.g)})||'';
+ wg.selectAll('path').data([false,true]).join('path').attr('d',shape).attr('fill',t=>t?'#2f86a0':'none').attr('stroke','#1f6f8b').attr('stroke-width',1.2);
+ const used=[],seen=new Set(),show=[];
+ if(k>700)for(const w of near.filter(w=>w.n).sort((a,b)=>a.r-b.r)){
+  let p=proj(w.at);const wide=w.n.length*5.6+6;
+  const on=q=>q[0]>0&&q[0]<360-wide/2&&q[1]>10&&q[1]<395;
+  if(w.g&&!on(p)){const v=(w.k==='lake'?w.g.coordinates.map(r=>r[0]):w.g.coordinates).flat().find(c=>d3.geoDistance(c,mid)<1.5&&on(proj(c)));if(v)p=proj(v)}
+  if(seen.has(w.n)||p[0]<0||p[0]>360-wide/2||p[1]<10||p[1]>395||used.some(u=>Math.abs(u[1]-p[1])<13&&p[0]<u[0]+u[2]&&u[0]<p[0]+wide))continue;
+  seen.add(w.n);used.push([p[0],p[1],wide]);show.push({w,p});if(show.length>30)break;
+ }
+ labels=show;
+ wg.selectAll('text').data(show).join('text').attr('x',d=>d.p[0]+4).attr('y',d=>d.p[1]+3).text(d=>d.w.n)
+  .attr('font-size',11).attr('fill','#04232b').attr('stroke','#fff').attr('stroke-width',3).attr('paint-order','stroke').raise();
+}
+function toSeg(p,a,b){
+ const x=b[0]-a[0],y=b[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*x+(p[1]-a[1])*y)/(x*x+y*y||1)));
+ return Math.hypot(p[0]-a[0]-t*x,p[1]-a[1]-t*y);
+}
+function waterAt(m){
+ const k=proj.scale(),q=proj.invert(m);if(k<=700||!q)return;
+ const label=labels.find(d=>m[0]>=d.p[0]-6&&m[0]<=d.p[0]+d.w.n.length*6.5+10&&Math.abs(m[1]-d.p[1])<=11);
+ if(label)return label.w;
+ let best,bd=14;
+ for(const w of vis){
+  if(w.r>(k>2500?99:k>900?8:5)||!inView(w,q[0],q[1],14/k*57.3+.05))continue;
+  if(w.k==='lake'&&w.g&&d3.geoContains(w.g,q))return w;
+  const lines=!w.g?[[w.at,w.at]]:w.k==='lake'?w.g.coordinates.map(r=>r[0]):w.g.coordinates;
+  for(const l of lines){let prev=proj(l[0]);for(let i=1;i<l.length;i++){const next=proj(l[i]),d=toSeg(m,prev,next);if(d<bd){bd=d;best=w}prev=next}}
+ }
+ return best;
+}
+function fishFor(kind,c){
+ const uk=c==='United Kingdom',ie=c==='Ireland',na=['United States of America','Canada'].includes(c),lake=kind==='lake';
+ let fish;
+ if(uk||ie)fish=lake?'Pike, perch, roach, bream, tench, carp. Trout in many lochs and upland waters':kind==='canal'?'Perch, pike, roach, bream, carp':'Pike, perch, chub, roach, bream, barbel or trout';
+ else if(na)fish=lake?'Largemouth bass, walleye, northern pike, yellow perch, crappie':'Smallmouth bass, walleye, catfish, northern pike';
+ else if(Z.includes(c))fish=lake?'Zander, pike, perch, bream, roach, carp':'Zander, pike, perch, chub, bream, catfish in some areas';
+ else fish='No species guide for this area yet. Ask a local tackle shop';
+ if(uk)fish+='. Zander in some waters, mainly in eastern England and the Midlands';
+ return fish;
+}
+function card(w){
+ const c=sel||w.c,fish=fishFor(w.k,c);
+ const i=$('info');i.hidden=false;i.textContent='';
+ [['h2',w.n||`Unnamed ${w.k}`],['p',`${w.k[0].toUpperCase()+w.k.slice(1)}${c?', '+c:''}`],['p',`Fish you might find: ${fish}.`],['p','A general guide for this type of water and region, not a survey of this water. Check permits and local rules.']].forEach(([t,x])=>{const e=document.createElement(t);e.textContent=x;i.append(e)});
+ $('spot').value=w.n;if(w.n)$('here').textContent=`Log a catch at ${w.n}`;
+}
+function fly(w){
+ proj.rotate([-w.at[0],-w.at[1]]).scale(4000);choose(w.c||sel,w.at);card(w);
+ $('here').textContent=`Log a catch at ${w.n}`;
+}
+const globe=()=>{if(!frame)frame=requestAnimationFrame(paint)};
+const zoom=k=>{if(k>1&&proj.scale()>=6000&&window.L&&tiles){pts.clear();showStreet(true);return}proj.scale(Math.max(170,Math.min(20000,proj.scale()*k)));globe()};
+function choose(name,at){
+ if(name!==sel){$('waters').innerHTML='';const list=WATER.filter(w=>w.n&&w.c===name).sort((a,b)=>a.n.localeCompare(b.n)).filter((w,i,a)=>!i||w.n!==a[i-1].n);$('waters').add(new Option(list.length?'Pick a river, lake or canal':'No named waters listed',''));list.forEach(w=>$('waters').add(new Option(w.n,WATER.indexOf(w))))}
+ sel=name;spot=at;$('country').value=name;$('here').hidden=!name;$('here').textContent=`Log a catch in ${name}`;globe();
+}
+function info(x){
+ const i=$('info');i.hidden=false;i.textContent=[x.country,x.lure,x.len&&x.len+' cm',x.wt&&x.wt+' lb',x.spot,x.note,x.date].filter(Boolean).join(', ');
+ if(x.photo){const im=new Image();im.src=x.photo;im.alt='Catch photo';i.append(im)}
+}
+function tap(e){
+ const m=d3.pointer(e,svg.node());
+ const hit=catches.find(x=>{if(!x.at||d3.geoDistance(x.at,[-proj.rotate()[0],-proj.rotate()[1]])>1.57)return false;const q=proj(x.at);return Math.hypot(m[0]-q[0],m[1]-q[1]+16)<18});
+ if(hit){info(hit);return}
+ if(Math.hypot(m[0]-180,m[1]-200)>proj.scale())return;
+ const hit2=waterAt(m);
+ if(hit2){const q=proj.invert(m),f=GEO.find(f=>d3.geoContains(f,q));choose(f?f.properties.name:hit2.c,q);card(hit2);return}
+ const ll=proj.invert(m),c=ll&&GEO.find(f=>d3.geoContains(f,ll));
+ if(c)choose(c.properties.name,ll);
+}
+if(window.d3){
+ proj=d3.geoOrthographic().rotate([3,-54.5]).scale(1100).translate([180,200]).clipAngle(90);
+ sea=svg.append('path').attr('fill','#4aa3b0');
+ GEO.map(f=>f.properties.name).sort().forEach(n=>$('country').add(new Option(n,n)));
+ const el=svg.node(),dist=()=>{const[a,b]=[...pts.values()];return Math.hypot(a[0]-b[0],a[1]-b[1])};
+ el.onpointerdown=e=>{try{el.setPointerCapture(e.pointerId)}catch(x){}if(!pts.size)moved=0;pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size===2){gap=dist();moved=99}};
+ el.onpointermove=e=>{
+  const o=pts.get(e.pointerId);if(!o)return;
+  const dx=e.clientX-o[0],dy=e.clientY-o[1];pts.set(e.pointerId,[e.clientX,e.clientY]);moved+=Math.abs(dx)+Math.abs(dy);
+  if(pts.size===2){const d=dist();if(gap)zoom(d/gap);gap=d;return}
+  const r=proj.rotate(),k=57.3*360/el.getBoundingClientRect().width/proj.scale();
+  proj.rotate([r[0]+dx*k,Math.max(-85,Math.min(85,r[1]-dy*k))]);globe();
+ };
+ el.onpointerup=e=>{const was=pts.delete(e.pointerId);if(was&&!pts.size){if(moved<12)tap(e);globe()}};
+ el.onpointercancel=e=>{pts.delete(e.pointerId);globe()};
+ $('zin').onclick=()=>zoom(1.6);$('zout').onclick=()=>zoom(1/1.6);
+ $('zuk').onclick=()=>{proj.rotate([3,-54.5]).scale(1100);globe()};
+ $('zw').onclick=()=>{proj.scale(170);globe()};
+ $('country').onchange=()=>{
+  const f=GEO.find(f=>f.properties.name===$('country').value);if(!f){choose('',null);return}
+  const big=main(f),c=d3.geoCentroid(big);
+  proj.rotate([-c[0],-c[1]]).scale(Math.max(170,Math.min(4000,90/Math.sqrt(d3.geoArea(big)))));
+  choose(f.properties.name,c);
+ };
+ $('waters').onchange=()=>{const w=WATER[$('waters').value];if($('waters').value&&w)fly(w)};
+ $('here').onclick=()=>{at=spot;country=sel;$('where').textContent=`Fishing in ${sel}.`;document.querySelector('nav [data-t="log"]').click();scrollTo(0,0)};
+ paint();
+}else{$('info').hidden=false;$('info').textContent='The map needs a connection in this preview.'}
+/*sol*/
+const R=Math.PI/180;
+function moonAlt(ms,lat,lon){
+ const d=ms/864e5-10957.5,L=R*(218.316+13.176396*d),M=R*(134.963+13.064993*d),F=R*(93.272+13.22935*d);
+ const l=L+R*6.289*Math.sin(M),b=R*5.128*Math.sin(F),e=R*23.4397;
+ const ra=Math.atan2(Math.sin(l)*Math.cos(e)-Math.tan(b)*Math.sin(e),Math.cos(l));
+ const dec=Math.asin(Math.sin(b)*Math.cos(e)+Math.cos(b)*Math.sin(e)*Math.sin(l));
+ const H=R*(280.16+360.9856235*d)+R*lon-ra,f=R*lat;
+ return{alt:Math.asin(Math.sin(f)*Math.sin(dec)+Math.cos(f)*Math.cos(dec)*Math.cos(H))/R,s:Math.sin(H)};
+}
+function solunar(day,lat,lon){
+ const start=new Date(day+'T00:00').getTime(),major=[],minor=[];
+ let a=moonAlt(start,lat,lon);
+ for(let m=5;m<=1440;m+=5){
+  const t=start+m*6e4,n=moonAlt(t,lat,lon);
+  if((a.s<0)!==(n.s<0))major.push(t);
+  if((a.alt<.13)!==(n.alt<.13))minor.push(t);
+  a=n;
+ }
+ const age=(((start+432e5)/864e5-10962.26)%29.5306+29.5306)%29.5306;
+ return{major,minor,age};
+}
+/*end*/
+function sky(){
+ if(!$('day').value)return;
+ const pin=(catches.find(x=>x.at)||{}).at||[-1.5,52.5];
+ const r=solunar($('day').value,pin[1],pin[0]);
+ const f=t=>new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+ const list=(a,h)=>a.map(t=>f(t-h)+' to '+f(t+h)).join(', ')||'none this day';
+ const near=Math.min(r.age,29.53-r.age,Math.abs(r.age-14.77));
+ const rating=near<2?'Strong (near new or full moon)':near<4?'Fair':'Weaker';
+ $('sol').innerHTML=[['Major periods',list(r.major,36e5)],['Minor periods',list(r.minor,18e5)],['Moon rating',rating]].map(x=>`<div class="tile"><h2>${x[0]}</h2><p>${x[1]}</p></div>`).join('');
+}
+function press(){
+ const n=+$('pnow').value,o=+$('pold').value;
+ if(!n||!o)return;
+ const d=n-o;
+ $('press').textContent=d<=-2?'Falling. Often thought a good spell: try covering water with a more active retrieve.':d>=2?'Rising. Fish may be cautious: slow down and fish deeper.':'Steady. Stick with your plan and change spots if it stays quiet.';
+}
+const now=new Date();
+$('day').value=new Date(now-now.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+$('day').onchange=sky;$('pnow').oninput=$('pold').oninput=press;
+document.querySelector('[data-t="sky"]').addEventListener('click',sky);
+const ART={"Paddle tail shad": "<path d=\"M60 40C90 18 170 20 215 40C170 58 90 60 60 40Z\" fill=\"#d7f23c\"/><circle cx=\"190\" cy=\"35\" r=\"4\" fill=\"#102f35\"/><path d=\"M62 40L35 40\"  stroke=\"#d7f23c\" stroke-width=\"7\"/><ellipse cx=\"30\" cy=\"40\" rx=\"8\" ry=\"18\" fill=\"#d7f23c\"/>", "Pin tail": "<path d=\"M60 40C90 18 170 20 215 40C170 58 90 60 60 40Z\" fill=\"#d7f23c\"/><circle cx=\"190\" cy=\"35\" r=\"4\" fill=\"#102f35\"/><path d=\"M65 34L15 40L65 46Z\" fill=\"#d7f23c\"/>", "Curly tail": "<path d=\"M60 40C90 18 170 20 215 40C170 58 90 60 60 40Z\" fill=\"#d7f23c\"/><circle cx=\"190\" cy=\"35\" r=\"4\" fill=\"#102f35\"/><path d=\"M65 40C35 40 20 65 35 70C55 74 55 48 30 55\" fill=\"none\" stroke=\"#d7f23c\" stroke-width=\"9\" stroke-linecap=\"round\"/>", "Crankbait": "<ellipse cx=\"140\" cy=\"38\" rx=\"70\" ry=\"23\" fill=\"#d7f23c\"/><circle cx=\"190\" cy=\"35\" r=\"4\" fill=\"#102f35\"/><path d=\"M195 48L245 72L230 76L185 56Z\" fill=\"#9fd3dc\"/><path d=\"M100 52v14q0 10 10 8l4-7M160 52v14q0 10 10 8l4-7\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"/>", "Suspending jerkbait": "<path d=\"M40 40Q130 14 230 40Q130 62 40 40Z\" fill=\"#d7f23c\"/><circle cx=\"190\" cy=\"35\" r=\"4\" fill=\"#102f35\"/><path d=\"M218 45l22 13-10 4-20-13Z\" fill=\"#9fd3dc\"/><path d=\"M90 52v14q0 10 10 8l4-7M150 52v14q0 10 10 8l4-7\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"/>", "Blade bait": "<path d=\"M60 55Q120 5 215 30L190 55Z\" fill=\"#b9c4c8\"/><circle cx=\"190\" cy=\"35\" r=\"4\" fill=\"#102f35\"/><path d=\"M100 52v14q0 10 10 8l4-7M160 52v14q0 10 10 8l4-7\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"/>", "Round head": "<circle cx=\"158\" cy=\"40\" r=\"18\" fill=\"#8d9a9e\"/><path d=\"M140 40H60q-28 0-28-20q0-12 16-10M158 26v-14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"4\"/><circle cx=\"158\" cy=\"9\" r=\"5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\"/>", "Bullet or pointed": "<path d=\"M140 24L200 40L140 56Z\" fill=\"#8d9a9e\"/><path d=\"M140 40H60q-28 0-28-20q0-12 16-10M158 26v-14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"4\"/><circle cx=\"158\" cy=\"9\" r=\"5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\"/>", "Football head": "<ellipse cx=\"162\" cy=\"40\" rx=\"26\" ry=\"15\" fill=\"#8d9a9e\"/><path d=\"M140 40H60q-28 0-28-20q0-12 16-10M158 26v-14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"4\"/><circle cx=\"158\" cy=\"9\" r=\"5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\"/>", "Stand-up head": "<path d=\"M140 24Q180 22 188 58H140Z\" fill=\"#8d9a9e\"/><path d=\"M140 40H60q-28 0-28-20q0-12 16-10M158 26v-14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"4\"/><circle cx=\"158\" cy=\"9\" r=\"5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\"/>"};
+document.querySelectorAll('#tackle summary').forEach(h=>{
+ const k=Object.keys(ART).find(k=>h.textContent.startsWith(k));
+ if(k)h.parentNode.insertAdjacentHTML('beforeend',`<svg viewBox="0 0 260 80" role="img" aria-label="Drawing of ${k}">${ART[k]}</svg>`);
+});
+document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>{document.querySelector(`nav [data-t="${b.dataset.go}"]`).click();scrollTo(0,0)}));
+$('globe').before($('info'));
+const replay=()=>{const v=$('intro');v.currentTime=0;v.play()?.catch(()=>{})};
+$('intro').onclick=replay;document.querySelector('nav [data-t="home"]').addEventListener('click',replay);
+document.querySelector('nav [data-t="map"]').addEventListener('click',()=>{
+ if(!(window.L&&tiles&&street))return;
+ showStreet(true);if(!spot)street.setView([52.8,-1.8],7);
+});
+$('gps').onclick=()=>{
+ const fail=()=>$('where').textContent='Couldn’t get your location. Tap the map to choose the spot instead.';
+ if(!navigator.geolocation){fail();return}
+ $('where').textContent='Finding you.';
+ navigator.geolocation.getCurrentPosition(q=>{at=[q.coords.longitude,q.coords.latitude];country=(GEO.find(f=>window.d3&&d3.geoContains(f,at))||{properties:{name:''}}).properties.name;$('where').textContent='Pin set at your location.'},fail,{enableHighAccuracy:true,timeout:15000});
+};
+$('backup').onclick=async()=>{
+ const name=`zander-backup-${new Date().toISOString().slice(0,10)}.json`,file=new File([JSON.stringify(catches)],name,{type:'application/json'});
+ if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]});return}catch(e){if(e.name==='AbortError')return}}
+ const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+};
+function restore(text){
+ const list=JSON.parse(text);if(!Array.isArray(list))throw 0;
+ const have=new Set(catches.map(x=>JSON.stringify(x)));
+ const add=list.filter(x=>x&&typeof x.lure==='string'&&!have.has(JSON.stringify(x)));
+ add.forEach(x=>{if(!(Array.isArray(x.at)&&x.at.length===2&&x.at.every(Number.isFinite)))x.at=null;if(!String(x.photo).startsWith('data:image/'))x.photo=''});
+ const before=catches;catches=catches.concat(add);
+ if(!store()){catches=before;$('bmsg').textContent='Not enough space on this phone to restore that backup.';return}
+ draw();$('bmsg').textContent=`Restored ${add.length} catches.`;
+}
+$('restore').onchange=async()=>{const f=$('restore').files[0];if(!f)return;try{restore(await f.text())}catch(e){$('bmsg').textContent='That doesn’t look like a backup file.'}$('restore').value=''};
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+plan();draw();sky();
+
+$('live').onclick=async()=>{
+ const pin=(catches.find(x=>x.at)||{}).at||[-1.5,52.5];
+ $('wx').textContent='Loading weather.';
+ try{
+  const res=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${pin[1]}&longitude=${pin[0]}&current=temperature_2m,pressure_msl,wind_speed_10m&hourly=pressure_msl&past_hours=3&forecast_hours=1&wind_speed_unit=mph`);
+  if(!res.ok)throw 0;
+  const j=await res.json(),c=j.current;
+  $('pnow').value=Math.round(c.pressure_msl);$('pold').value=Math.round(j.hourly.pressure_msl[0]);press();
+  $('wx').textContent=`Air ${c.temperature_2m}°C, wind ${c.wind_speed_10m} mph, pressure ${Math.round(c.pressure_msl)} hPa. Weather data by Open-Meteo.com.`;
+ }catch(e){$('wx').textContent='Couldn’t get the weather. Check your connection, or type the pressure in below.'}
+};
+let street,pins;
+document.querySelector('[data-t="map"]').addEventListener('click',()=>{
+ if(!window.L){$('street').textContent='The street map needs a connection.';return}
+ if(!street){
+  street=L.map('street').setView([52.8,-1.8],6);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(street);
+  pins=L.layerGroup().addTo(street);
+  street.on('click',e=>tapWater(e.latlng));
+ }
+ street.invalidateSize();if(spot)street.setView([spot[1],spot[0]],11);pins.clearLayers();
+ const icon=L.divIcon({className:'',iconSize:[30,40],iconAnchor:[15,39],popupAnchor:[0,-36],html:'<svg viewBox="-13 -32 26 34" width="30" height="40" style="margin:0;background:none"><path d="M0 0C-4-8-11-12-11-19a11 11 0 1 1 22 0C11-12 4-8 0 0Z" fill="#c2255c" stroke="#fff" stroke-width="2"/></svg>'});
+ catches.filter(x=>x.at).forEach(x=>{const d=document.createElement('div');d.style.width='200px';
+  if(x.photo){const im=new Image();im.src=x.photo;im.alt='Catch photo';im.style.cssText='width:100%;border-radius:8px';d.append(im)}
+  const t=document.createElement('div');t.textContent=[x.lure,x.len&&x.len+' cm',x.wt&&x.wt+' lb',x.spot,x.date].filter(Boolean).join(', ');d.append(t);
+  L.marker([x.at[1],x.at[0]],{icon,title:x.lure}).bindPopup(d,{minWidth:200}).addTo(pins)});
+});
+
+let marks;
+$('find').onclick=async()=>{
+ if(!street)return;
+ if(street.getZoom()<10){$('found').textContent='Zoom in closer first, to about town level.';return}
+ const b=street.getBounds();$('found').textContent='Searching.';
+ try{
+  const q=`[out:json][timeout:25];nwr["leisure"="fishing"](${b.getSouth()},${b.getWest()},${b.getNorth()},${b.getEast()});out center 200;`;
+  const res=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:new URLSearchParams({data:q})});
+  if(!res.ok)throw 0;
+  const list=(await res.json()).elements;
+  marks=marks||L.layerGroup().addTo(street);marks.clearLayers();
+  list.forEach(e=>{const c=e.center||e,d=document.createElement('div'),t=e.tags||{};d.textContent=(t.name||'Fishing spot')+(t.access?`. Access: ${t.access}`:'');L.circleMarker([c.lat,c.lon],{color:'#0d4a55',fillColor:'#d7f23c',fillOpacity:1,bubblingMouseEvents:false}).bindPopup(d).addTo(marks)});
+  $('found').textContent=list.length?`${list.length} mapped spots found. Check permits before fishing.`:'No mapped fishing spots here. Try moving the map.';
+ }catch(e){$('found').textContent='The search didn’t work. Check your connection and try again shortly.'}
+};
+
+async function tapWater(ll){
+ const q=ll.wrap(),pt=`${q.lat},${q.lng}`,pop=L.popup().setLatLng(ll).setContent('Looking up this water.').openOn(street);
+ const c=(GEO.find(f=>d3.geoContains(f,[q.lng,q.lat]))||{properties:{name:''}}).properties.name;
+ let name='',kind='',failed=false;
+ try{
+  const query=`[out:json][timeout:20];is_in(${pt})->.a;(area.a["natural"="water"];way(around:60,${pt})["waterway"~"^(river|canal|stream|drain)$"];way(around:60,${pt})["natural"="water"];);out tags;`;
+  const res=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:new URLSearchParams({data:query})});
+  if(!res.ok)throw 0;
+  const found=(await res.json()).elements.map(e=>e.tags||{}),t=found.find(t=>t.name)||found[0];
+  if(t){name=t.name||'';const w=t.waterway||t.water||'';kind=/canal|drain/.test(w)?'canal':/river|stream/.test(w)?'river':'lake'}
+ }catch(e){failed=true}
+ const box=document.createElement('div');
+ const add=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;box.append(el);return el};
+ add('b',name||(kind?`Unnamed ${kind==='lake'?'lake or pond':kind}`:failed?'Water lookup didn’t work':'No mapped water here'));
+ if(kind){add('p',`Fish you might find: ${fishFor(kind,c)}.`);add('p','A general guide, not a record for this water. Check permits.')}
+ const btn=add('button','Log a catch here');btn.className='go';
+ btn.onclick=()=>{at=[q.lng,q.lat];country=c;$('spot').value=name;$('where').textContent='Map pin set.';document.querySelector('nav [data-t="log"]').click();scrollTo(0,0)};
+ L.DomEvent.disableClickPropagation(box);pop.setContent(box);
+}
+
+let tiles=false;const probe=new Image();probe.onload=()=>tiles=true;probe.src='https://tile.openstreetmap.org/0/0/0.png';
+$('globe').before($('street'));$('street').style.display='none';
+function showStreet(on){
+ $('street').style.display=on?'':'none';$('globe').style.display=on?'none':'';
+ $('zin').parentNode.style.display=on?'none':'flex';
+ $('swap').textContent=on?'Back to globe':'Open detailed lake map';
+ if(on&&street){const r=proj.rotate();street.invalidateSize();street.setView([-r[1],-r[0]],10)}
+ if(!on){proj.scale(Math.min(proj.scale(),3000));globe()}
+}
+$('swap').onclick=()=>{if(window.L&&tiles)showStreet($('street').style.display==='none');else $('found').textContent='The detailed map needs a connection.'};
+</script>
+</body>
+</html>
