@@ -69,6 +69,7 @@ nav button[aria-current="true"]{color:var(--ink);font-weight:700;box-shadow:inse
 <section id="guide" hidden><h1>Zander guide</h1><details><summary>How zander feed in winter</summary><p>Cold water slows them down. They often hold near the bottom in deeper areas and feed in short spells, commonly around low light. Fish slowly and cover each spot carefully.</p></details><details><summary>Feeling the bite</summary><p>A take can be a sharp tap, extra weight, or the line stopping early on the drop. Watch the line and strike if anything feels different.</p></details><details><summary>Choosing jig head weight</summary><p>Use the lightest head that still lets you feel the bottom. Go heavier for wind, depth or current.</p></details><details><summary>Tackle to start with</summary><p>A crisp 2.1–2.4 m spinning rod, 2500–3000 reel and thin braid. If pike are about, use a wire or heavy bite trace.</p></details><details><summary>Look after the fish</summary><p>Use an unhooking mat, long forceps and crushed barbs. Support the body, keep it out of the water briefly, and release it facing into any current.</p></details><details><summary>Before you go</summary><p>Check the fishery rules, licence needs, closed seasons and any bans on lures or night fishing.</p></details><h2>Learn lure fishing</h2><details><summary>Step 1: cast and feel</summary><p>Start with a 10 g jig head and 10 cm paddle tail. After casting, close the bail and keep the line just tight. Count until it lands on the bottom.</p></details><details><summary>Step 2: lift and drop</summary><p>Lift the rod tip 20–40 cm or give one or two turns of the reel, then let the lure sink on a tight line. Most takes come on the drop.</p></details><details><summary>Step 3: cover water</summary><p>Fan your casts like clock numbers. Change the count, then the angle, then the lure.</p></details><details><summary>Step 4: strike and land</summary><p>Strike firmly at any tap or odd stop. Keep steady pressure and net the fish early.</p></details><details><summary>Step 5: improve</summary><p>Log blank trips in your notes too. Change one thing at a time so you learn what made the difference.</p></details><h2>Techniques</h2><details><summary>Jigging</summary><p>The main zander method. Slow lifts in cold water, sharper hops when fish are active.</p></details><details><summary>Drop shot</summary><p>Weight below the hook. Twitch the lure on the spot over a feature or under a boat.</p></details><details><summary>Texas rig</summary><p>Bullet weight and hidden hook point for weed and snags.</p></details><details><summary>Cheburashka rig</summary><p>A swinging weight joined by split rings, giving a soft lure free movement.</p></details><details><summary>Vertical jigging</summary><p>From a boat, keep the line straight down and the lure just off the bottom. Check that boat fishing is allowed.</p></details><details><summary>Trolling</summary><p>Crankbaits towed behind a boat to find fish. Banned on some waters.</p></details><h2>Finding zander</h2><details><summary>Rivers</summary><p>Look for slacks, creases, bridge piers, outside bends, weir pools where permitted and tributary mouths.</p></details><details><summary>Lakes and reservoirs</summary><p>Look for old river beds, points, humps, dam walls and drop-offs near bait fish.</p></details><details><summary>Canals</summary><p>Try bridges, boat moorings, wide turning bays and the central channel. Boat traffic stirs up colour.</p></details><details><summary>Signs to watch</summary><p>Scattering small fish, diving birds and a change in depth or bottom are all worth a few casts.</p></details><details><summary>Reading the bottom</summary><p>Count the lure down and feel it land. Hard taps suggest stones, soft landings suggest silt.</p></details><h2>Through the year</h2><details><summary>Spring</summary><p>Zander spawn and guard nests. Respect closed seasons and avoid targeting guarding fish.</p></details><details><summary>Summer</summary><p>Fish dawn, dusk and night where allowed. In warm water land fish quickly.</p></details><details><summary>Autumn</summary><p>Often a strong feeding time. Follow bait fish and try slightly larger lures.</p></details><details><summary>Winter</summary><p>Fish deeper areas slowly. Short feeding spells make patience pay.</p></details><h2>Zander around the world</h2><details><summary>Native range</summary><p>Central and eastern Europe and western Asia, including the Baltic, Black, Caspian and Aral Sea basins.</p></details><details><summary>Introduced</summary><p>Found in places such as England, France, the Netherlands, Spain, Italy, Turkey, parts of North Africa and China, and very locally in the USA. Yellow-green countries on the globe show where to start looking, not every water.</p></details><details><summary>Rules differ</summary><p>Closed seasons, size limits, lure bans and whether you may return zander vary by country and water. Never move live fish. Check local rules before every trip.</p></details><h2>Problem solving</h2><details><summary>Taps but no hook-ups</summary><p>Try a shorter lure, a sharper hook or a small stinger hook where legal.</p></details><details><summary>Losing lures to snags</summary><p>Use a lighter head, a weedless rig and lift sooner.</p></details><details><summary>Cannot feel the bottom</summary><p>Go heavier, use thin braid and keep the rod low against the wind.</p></details><details><summary>Fish follow but refuse</summary><p>Pause longer, downsize or switch to a natural colour.</p></details></section>
 <section id="map" hidden><h1>World catch map</h1>
 <p>Drag to turn, pinch or use the buttons to zoom. Tap a country or pick it from the list, then press the log button. Tap a pin to see it.</p>
+<label for="wsearch">Find a river, lake or canal</label><input id="wsearch" type="search" placeholder="e.g. Great Ouse" autocomplete="off"><div id="hits"></div>
 <label for="country">Choose a country</label><select id="country"><option value="">Select or tap the globe</option></select>
 <label for="waters">Waters in that country</label><select id="waters"><option value="">Choose a country first</option></select>
 <button class="go" id="here" hidden></button>
@@ -204,12 +205,12 @@ function inView(w,lon,lat,pad){
 function water(path,low){
  wg=wg||svg.append('g');
  const k=proj.scale(),r=proj.rotate(),mid=[-r[0],-r[1]],reach=Math.min(1.6,330/k);
- const near=low&&k<1500?[]:WATER.filter(w=>(k>2500||w.r<=(k>900?8:5))&&inView(w,mid[0],mid[1],reach*57.3));
+ const near=low&&k<1500?[]:WATER.filter(w=>(k>1600||w.r<=(k>700?8:6))&&inView(w,mid[0],mid[1],reach*57.3));
  vis=near;
  const shape=t=>path({type:'GeometryCollection',geometries:near.filter(w=>w.g&&(w.k==='lake')===t).map(w=>w.g)})||'';
- wg.selectAll('path').data([false,true]).join('path').attr('d',shape).attr('fill',t=>t?'#2f86a0':'none').attr('stroke','#1f6f8b').attr('stroke-width',1.2);
+ wg.selectAll('path').data([false,true]).join('path').attr('d',shape).attr('fill',t=>t?'#00b7ff':'none').attr('stroke','#0047d6').attr('stroke-width',t=>t?1.5:2.8).attr('stroke-linecap','round').attr('stroke-linejoin','round');
  const used=[],seen=new Set(),show=[];
- if(k>700)for(const w of near.filter(w=>w.n).sort((a,b)=>a.r-b.r)){
+ if(k>450)for(const w of near.filter(w=>w.n).sort((a,b)=>a.r-b.r)){
   let p=proj(w.at);const wide=w.n.length*5.6+6;
   const on=q=>q[0]>0&&q[0]<360-wide/2&&q[1]>10&&q[1]<395;
   if(w.g&&!on(p)){const v=(w.k==='lake'?w.g.coordinates.map(r=>r[0]):w.g.coordinates).flat().find(c=>d3.geoDistance(c,mid)<1.5&&on(proj(c)));if(v)p=proj(v)}
@@ -225,12 +226,12 @@ function toSeg(p,a,b){
  return Math.hypot(p[0]-a[0]-t*x,p[1]-a[1]-t*y);
 }
 function waterAt(m){
- const k=proj.scale(),q=proj.invert(m);if(k<=700||!q)return;
+ const k=proj.scale(),q=proj.invert(m);if(k<=450||!q)return;
  const label=labels.find(d=>m[0]>=d.p[0]-6&&m[0]<=d.p[0]+d.w.n.length*6.5+10&&Math.abs(m[1]-d.p[1])<=11);
  if(label)return label.w;
  let best,bd=14;
  for(const w of vis){
-  if(w.r>(k>2500?99:k>900?8:5)||!inView(w,q[0],q[1],14/k*57.3+.05))continue;
+  if(w.r>(k>1600?99:k>700?8:6)||!inView(w,q[0],q[1],14/k*57.3+.05))continue;
   if(w.k==='lake'&&w.g&&d3.geoContains(w.g,q))return w;
   const lines=!w.g?[[w.at,w.at]]:w.k==='lake'?w.g.coordinates.map(r=>r[0]):w.g.coordinates;
   for(const l of lines){let prev=proj(l[0]);for(let i=1;i<l.length;i++){const next=proj(l[i]),d=toSeg(m,prev,next);if(d<bd){bd=d;best=w}prev=next}}
@@ -383,6 +384,14 @@ function restore(text){
 }
 $('restore').onchange=async()=>{const f=$('restore').files[0];if(!f)return;try{restore(await f.text())}catch(e){$('bmsg').textContent='That doesn’t look like a backup file.'}$('restore').value=''};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+$('wsearch').oninput=()=>{
+ const q=$('wsearch').value.trim().toLowerCase(),box=$('hits'),seen=new Set();box.textContent='';
+ if(q.length<3||!window.d3)return;
+ const found=WATER.filter(w=>w.n.toLowerCase().includes(q)).sort((a,b)=>(b.n.toLowerCase()===q)-(a.n.toLowerCase()===q)||(b.c==='United Kingdom')-(a.c==='United Kingdom')||a.r-b.r).filter(w=>!seen.has(w.n+w.c)&&seen.add(w.n+w.c)).slice(0,8);
+ if(!found.length)box.textContent='No match on the globe. Try the street map.';
+ found.forEach(w=>{const b=document.createElement('button');b.className='row';b.style.cssText='width:100%;color:var(--ink);text-align:left';b.textContent=w.n+(w.c?', '+w.c:'');
+  b.onclick=()=>{box.textContent='';$('wsearch').value=w.n;$('wsearch').blur();if($('globe').style.display==='none')showStreet(false);fly(w)};box.append(b)});
+};
 plan();draw();sky();
 
 $('live').onclick=async()=>{
