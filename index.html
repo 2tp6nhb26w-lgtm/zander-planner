@@ -96,6 +96,7 @@ nav button[aria-current="true"]{color:var(--ink);font-weight:700;box-shadow:inse
 <label for="wt">Weight in lb (optional)</label><input id="wt" type="number" inputmode="decimal" min="0" step="0.1">
 <label for="note">Notes (optional)</label><input id="note" placeholder="weather, bait, anything">
 <label for="pic">Photo (optional)</label><input id="pic" type="file" accept="image/*">
+<label for="lwater">Choose the water</label><input id="lwater" type="search" placeholder="e.g. Great Ouse" autocomplete="off"><div id="lhits"></div><p id="wmsg" role="status"></p>
 <label for="ccountry">Country</label><select id="ccountry"><option value="">Not set</option></select>
 <button class="go" id="pickmap">Choose the spot on the map</button>
 <div id="fix" hidden style="height:220px;border-radius:10px;margin-top:10px;isolation:isolate"></div>
@@ -175,7 +176,7 @@ $('save').onclick=()=>{
  const lure=$('lure').value.trim();
  if(!lure){$('msg').textContent='Enter the lure you used.';return}
  const entry={lure,spot:$('spot').value.trim(),len:$('len').value,wt:$('wt').value,at,photo,country,note:$('note').value.trim(),date:new Date().toLocaleDateString()};
- const old=catches.indexOf(editing);if(old>=0){entry.date=editing.date;catches[old]=entry}else catches.unshift(entry);editing=null;$('save').textContent='Save catch';$('shown').hidden=!entry.at;$('fix').hidden=true;$('shown').onclick=()=>showCatch(entry);$('ccountry').value='';
+ const old=catches.indexOf(editing);if(old>=0){entry.date=editing.date;catches[old]=entry}else catches.unshift(entry);editing=null;$('save').textContent='Save catch';clearShade();chosen=null;$('lwater').value=$('wmsg').textContent='';$('shown').hidden=!entry.at;$('fix').hidden=true;$('shown').onclick=()=>showCatch(entry);$('ccountry').value='';
  $('msg').textContent=store()?'Catch saved.':'Catch added, but this browser won’t keep it after closing.';
  $('lure').value=$('spot').value=$('len').value=$('wt').value=$('pic').value='';at=null;photo='';country='';$('note').value='';$('where').textContent='No map pin. Tap the Map tab to choose one.';draw();
 };
@@ -262,6 +263,7 @@ function fishFor(kind,c){
  return fish;
 }
 function card(w){
+ chosen=w;
  const c=sel||w.c,fish=fishFor(w.k,c);
  const i=$('info');i.hidden=false;i.textContent='';
  [['h2',w.n||`Unnamed ${w.k}`],['p',`${w.k[0].toUpperCase()+w.k.slice(1)}${c?', '+c:''}`],['p',`Fish you might find: ${fish}.`],['p','A general guide for this type of water and region, not a survey of this water. Check permits and local rules.']].forEach(([t,x])=>{const e=document.createElement(t);e.textContent=x;i.append(e)});
@@ -316,7 +318,7 @@ if(window.d3){
   choose(f.properties.name,null);
  };
  $('waters').onchange=()=>{const w=WATER[$('waters').value];if($('waters').value&&w)fly(w)};
- $('here').onclick=()=>{at=spot;country=sel;$('where').textContent=`Fishing in ${sel}.`;document.querySelector('nav [data-t="log"]').click();scrollTo(0,0)};
+ $('here').onclick=()=>{const w=chosen&&chosen.n&&$('spot').value===chosen.n?chosen:null;if(w)setTimeout(()=>highlight(w),0);at=spot;country=sel;$('where').textContent=`Fishing in ${sel}.`;document.querySelector('nav [data-t="log"]').click();scrollTo(0,0)};
  paint();
 }else{$('info').hidden=false;$('info').textContent='The map needs a connection in this preview.'}
 /*sol*/
@@ -452,16 +454,60 @@ function showCatch(x){
  }else if(window.d3){proj.rotate([-x.at[0],-x.at[1]]).scale(4000);globe();info(x)}
 }
 let fixMap,fixPin,meDot,meRing,watching=null,meAcc=0,follow=false;
-function refreshFix(){
- const box=$('fix');box.hidden=!(at&&window.L&&tiles);if(box.hidden)return;
+let shade,chosen=null;
+const pinIcon=()=>L.divIcon({className:'',iconSize:[30,40],iconAnchor:[15,39],html:'<svg viewBox="-13 -32 26 34" width="30" height="40" style="margin:0;background:none"><path d="M0 0C-4-8-11-12-11-19a11 11 0 1 1 22 0C11-12 4-8 0 0Z" fill="#c2255c" stroke="#fff" stroke-width="2"/></svg>'});
+function movePin(p){
+ const q=p.wrap();at=[q.lng,q.lat];country=countryAt(at);$('ccountry').value=country;$('where').textContent='Pin placed by you.';drawPin();
+}
+function drawPin(){
+ if(!at){if(fixPin){fixPin.remove();fixPin=null}return}
  const ll=[at[1],at[0]];
+ if(!fixPin){fixPin=L.marker(ll,{draggable:true,icon:pinIcon()}).addTo(fixMap);fixPin.on('dragend',()=>movePin(fixPin.getLatLng()))}else fixPin.setLatLng(ll);
+}
+function openFix(){
+ $('fix').hidden=false;
  if(!fixMap){
-  fixMap=L.map(box);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(fixMap);
-  fixPin=L.marker(ll,{draggable:true,icon:L.divIcon({className:'',iconSize:[30,40],iconAnchor:[15,39],html:'<svg viewBox="-13 -32 26 34" width="30" height="40" style="margin:0;background:none"><path d="M0 0C-4-8-11-12-11-19a11 11 0 1 1 22 0C11-12 4-8 0 0Z" fill="#c2255c" stroke="#fff" stroke-width="2"/></svg>'})}).addTo(fixMap);
-  const move=p=>{const q=p.wrap();at=[q.lng,q.lat];fixPin.setLatLng(q);country=countryAt(at);$('ccountry').value=country;$('where').textContent='Pin moved by you.'};
-  fixPin.on('dragend',()=>move(fixPin.getLatLng()));fixMap.on('click',e=>move(e.latlng));
+  fixMap=L.map('fix').setView(me?[me[1],me[0]]:[52.24,-0.9],11);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(fixMap);
+  fixMap.on('click',e=>movePin(e.latlng));
  }
- fixMap.invalidateSize();fixMap.setView(ll,16);fixPin.setLatLng(ll);
+ fixMap.invalidateSize();
+}
+function refreshFix(){
+ if(!(window.L&&tiles))return;
+ if(!at&&!shade){$('fix').hidden=true;return}
+ openFix();drawPin();if(at)fixMap.setView([at[1],at[0]],16);
+}
+function clearShade(){if(shade){shade.remove();shade=null}}
+function paintLines(lines){
+ clearShade();
+ shade=L.layerGroup(lines.map(l=>L.polyline(l,{color:'#00a2ff',weight:9,opacity:.55,interactive:false}))).addTo(fixMap);
+}
+async function findShape(name,box){
+ const safe=name.replace(/[.*+?^${}()|[\]\\"]/g,'.');
+ const f=`["name"~"${safe}",i](${box});`;
+ const res=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:new URLSearchParams({data:`[out:json][timeout:25];(way["waterway"]${f}way["natural"="water"]${f}relation["natural"="water"]${f});out geom 1500;`})});
+ if(!res.ok)throw 0;
+ return (await res.json()).elements.flatMap(e=>e.geometry?[e.geometry]:(e.members||[]).map(m=>m.geometry).filter(Boolean)).map(g=>g.filter(Boolean).map(p=>[p.lat,p.lon]));
+}
+async function highlight(w,name){
+ const label=w?w.n:name;
+ if(!(window.L&&tiles)){$('wmsg').textContent='Highlighting water needs a connection.';return}
+ openFix();clearShade();$('spot').value=label;$('wmsg').textContent=`Finding ${label}.`;
+ at=null;drawPin();$('where').textContent='No pin yet. Tap the map to place it.';
+ let box;
+ if(w){
+  const c=w.g?d3.geoBounds(w.g):[[w.at[0]-.1,w.at[1]-.1],[w.at[0]+.1,w.at[1]+.1]];
+  box=[c[0][1]-.02,c[0][0]-.02,c[1][1]+.02,c[1][0]+.02].join();
+  country=w.c;$('ccountry').value=country;
+  if(w.g)fixMap.fitBounds([[c[0][1],c[0][0]],[c[1][1],c[1][0]]]);else fixMap.setView([w.at[1],w.at[0]],13);
+ }else{const v=fixMap.getBounds();box=[v.getSouth(),v.getWest(),v.getNorth(),v.getEast()].join()}
+ let lines=[];try{lines=await findShape(label,box)}catch(e){}
+ if($('spot').value!==label)return;
+ let rough=false;
+ if(!lines.length&&w&&w.g){rough=true;const c=w.g.coordinates;lines=(w.k==='lake'?c.map(r=>r[0]):c).map(l=>l.map(p=>[p[1],p[0]]))}
+ if(lines.length){paintLines(lines);if(!w)fixMap.fitBounds(L.latLngBounds(lines.flat()))}
+ $('wmsg').textContent=!lines.length?'Couldn’t highlight it. Zoom the map to your spot and tap to place the pin.':rough?'Highlight is approximate. Zoom in and tap the real water to place your pin.':'Zoom in and tap your exact spot on the highlighted water.';
 }
 function showMe(){
  if(me&&window.L&&street){
@@ -484,6 +530,15 @@ function track(){
 $('mine').onclick=()=>{if(me)goMe();else{follow=true;track()}};
 document.querySelector('nav [data-t="map"]').addEventListener('click',()=>{track();showMe()});
 document.querySelector('nav [data-t="log"]').addEventListener('click',refreshFix);
+$('lwater').oninput=()=>{
+ const q=$('lwater').value.trim().toLowerCase(),box=$('lhits'),seen=new Set();box.textContent='';
+ if(q.length<3)return;
+ const add=(text,fn)=>{const b=document.createElement('button');b.className='row';b.style.cssText='width:100%;color:var(--ink);text-align:left';b.textContent=text;b.onclick=()=>{box.textContent='';$('lwater').blur();fn()};box.append(b)};
+ WATER.filter(w=>w.n.toLowerCase().includes(q)).sort((a,b)=>(b.n.toLowerCase()===q)-(a.n.toLowerCase()===q)||(b.c==='United Kingdom')-(a.c==='United Kingdom')||a.r-b.r).filter(w=>!seen.has(w.n+w.c)&&seen.add(w.n+w.c)).slice(0,6).forEach(w=>add(w.n+(w.c?', '+w.c:''),()=>{$('lwater').value=w.n;highlight(w)}));
+ if(window.L&&tiles)add(`Look for “${$('lwater').value.trim()}” in the map area below`,()=>highlight(null,$('lwater').value.trim()));
+ openFixIfOnline();
+};
+const openFixIfOnline=()=>{if(window.L&&tiles)openFix()};
 plan();draw();sky();
 
 $('live').onclick=async()=>{
